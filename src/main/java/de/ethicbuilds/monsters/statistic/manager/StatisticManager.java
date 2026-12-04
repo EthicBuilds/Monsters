@@ -3,6 +3,7 @@ package de.ethicbuilds.monsters.statistic.manager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Inject;
+import de.ethicbuilds.monsters.Main;
 import de.ethicbuilds.monsters.gameplay.manager.GameManager;
 import de.ethicbuilds.monsters.gameplay.manager.WaveManager;
 import de.ethicbuilds.monsters.player.GamePlayer;
@@ -14,11 +15,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public class StatisticManager {
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+
     @Inject
     private GameManager gameManager;
     @Inject
@@ -49,28 +53,22 @@ public class StatisticManager {
         if (roundStats.size() == userManager.getGamePlayers().size()) sendRoundStats();
     }
 
+    // Round end runs on the main thread: never wait for the GameManager here
     private void sendRoundStats() {
-        try {
-            HttpClient client = HttpClient.newHttpClient();
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:8080/gameManager/api/statistic/save"))
+                .timeout(Duration.ofSeconds(5))
+                .header("Content-Type", "application/json")
+                .header(Main.SECRET_HEADER, Main.getINSTANCE().gameManagerSecret())
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(roundStats.values())))
+                .build();
 
-
-            var request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:8080/gameManager/api/statistic/save"))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(roundStats.values())))
-                    .build();
-
-
-            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-            if (response.statusCode() != HttpURLConnection.HTTP_OK) {
-                System.err.println("Something went wrong!");
-                System.err.println(response.body());
-                System.err.println(response.statusCode());
+        HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
+            if (error != null) {
+                System.err.println("Round stats not saved: " + error.getMessage());
+            } else if (response.statusCode() != HttpURLConnection.HTTP_OK) {
+                System.err.println("Round stats not saved: " + response.statusCode() + " " + response.body());
             }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        });
     }
 }

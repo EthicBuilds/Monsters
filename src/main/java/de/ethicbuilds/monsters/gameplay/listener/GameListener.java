@@ -156,7 +156,7 @@ public class GameListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         // A waiting server without a round keeps running
         if (Bukkit.getOnlinePlayers().size() == 1 && roundLoader.isLoaded()) {
-            gameManager.requestStop();
+            gameManager.requestStop().join();
             Bukkit.shutdown();
         }
     }

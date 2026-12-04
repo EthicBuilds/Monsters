@@ -326,9 +326,8 @@ public class WaveListener implements Listener {
         // Stays in the round and may come back, the others play on
         userManager.leave(event.getPlayer().getUniqueId());
 
-        if (userManager.allPlayersDead()) {
-            gameManager.gameEnd();
-        }
+        // Next tick: during the quit event the leaving player still counts as online
+        Bukkit.getScheduler().runTask(plugin, userManager::endIfAllDown);
     }
 
 

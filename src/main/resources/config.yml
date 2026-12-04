@@ -1,4 +1,6 @@
 server-name: " "
+# Schlüssel für Anfragen an den GameManager (Header X-GameManager-Secret), nur auf dem Server eintragen
+gamemanager-secret: ""
 # Lebensanzeige ueber den Monstern (Schrift monsters:healthbar im Monsters-Paket)
 health-bars: true
 

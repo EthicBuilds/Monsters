@@ -140,7 +140,8 @@ public class PreGameListener implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         event.setQuitMessage("");
-        if (gameManager.getCurrentPhase() != GamePhase.PRE_GAME) return;
+        // Kicked before joining the round (full, not loaded): the countdown goes on
+        if (gameManager.getCurrentPhase() != GamePhase.PRE_GAME || !userManager.isGamePlayer(event.getPlayer().getUniqueId())) return;
 
         userManager.removePlayer(event.getPlayer().getUniqueId());
 

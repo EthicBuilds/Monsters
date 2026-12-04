@@ -59,7 +59,7 @@ public final class EthicCoins {
     }
 
     @SuppressWarnings("unchecked")
-    private static boolean ready() {
+    public static boolean ready() {
         if (api != null) return true;
         Plugin economy = Bukkit.getPluginManager().getPlugin("EthicEconomy");
         if (economy == null || !economy.isEnabled()) return false;

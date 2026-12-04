@@ -63,6 +63,13 @@ public final class Main extends JavaPlugin {
     @Getter
     private final String monstersPrefix = "§7[§x§0§B§7§2§1§2M§x§0§B§8§1§1§4o§x§0§A§9§1§1§6n§x§0§A§A§0§1§8s§x§0§A§B§0§1§At§x§0§A§B§F§1§Ce§x§0§9§C§F§1§Er§x§0§9§D§E§2§0s§7] ";
 
+    public static final String SECRET_HEADER = "X-GameManager-Secret";
+
+    /** Shared secret for POSTs to the GameManager, config key gamemanager-secret */
+    public String gameManagerSecret() {
+        return getConfig().getString("gamemanager-secret", "");
+    }
+
     @Override
     public void onEnable() {
         INSTANCE = this;

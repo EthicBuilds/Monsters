@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -90,6 +91,8 @@ public final class DailyChallenge {
             };
             if (value < goal) continue;
             Player player = gamePlayer.getPlayer();
+            // Claimed only when it can be paid, otherwise the day is used up without coins
+            if (!player.isOnline() || !EthicCoins.ready()) continue;
             CompletableFuture<Payout> result = new CompletableFuture<>();
             results.put(player.getUniqueId(), result);
             Bukkit.getScheduler().runTaskAsynchronously(Main.getINSTANCE(), () -> {
@@ -99,7 +102,9 @@ public final class DailyChallenge {
                 }
                 Bukkit.getScheduler().runTask(Main.getINSTANCE(), () -> {
                     long coins = EthicCoins.withRankBonus(player, reward);
-                    if (!player.isOnline() || !EthicCoins.deposit(player.getUniqueId(), coins, "Monsters Tagesaufgabe")) {
+                    // Paid by UUID, also if the player has just left
+                    if (!EthicCoins.deposit(player.getUniqueId(), coins, "Monsters Tagesaufgabe")) {
+                        Main.getINSTANCE().getLogger().severe("Tagesaufgabe beansprucht, aber nicht ausgezahlt: " + player.getUniqueId() + " " + coins + " EthicCoins");
                         result.complete(Payout.NONE);
                         return;
                     }
@@ -116,6 +121,7 @@ public final class DailyChallenge {
         try {
             String body = "{\"uuid\":\"" + player.getUniqueId() + "\"}";
             HttpRequest request = HttpRequest.newBuilder(URI.create(API + "/claim")).header("Content-Type", "application/json")
+                    .header(Main.SECRET_HEADER, Main.getINSTANCE().gameManagerSecret()).timeout(Duration.ofSeconds(5))
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
             return response.statusCode() == 200 && GSON.fromJson(response.body(), JsonObject.class).get("ok").getAsBoolean();

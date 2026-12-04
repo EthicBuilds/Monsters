@@ -37,6 +37,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.EntityType;
@@ -367,15 +368,25 @@ public class MonsterManager {
     private void separate() {
         List<Monster> standing = new ArrayList<>();
         for (Monster monster : monsters.keySet()) if (monster.isValid() && !monster.isDead() && monster.isOnGround()) standing.add(monster);
-        for (int i = 0; i < standing.size(); i++) {
+        // Positions read once, the pair loop below is O(n²)
+        int count = standing.size();
+        World[] world = new World[count];
+        double[] x = new double[count], y = new double[count], z = new double[count], width = new double[count];
+        for (int i = 0; i < count; i++) {
+            Location location = standing.get(i).getLocation();
+            world[i] = location.getWorld();
+            x[i] = location.getX();
+            y[i] = location.getY();
+            z[i] = location.getZ();
+            width[i] = standing.get(i).getWidth();
+        }
+        for (int i = 0; i < count; i++) {
             Monster a = standing.get(i);
-            Location at = a.getLocation();
-            for (int j = i + 1; j < standing.size(); j++) {
+            for (int j = i + 1; j < count; j++) {
                 Monster b = standing.get(j);
-                Location other = b.getLocation();
-                if (!at.getWorld().equals(other.getWorld()) || Math.abs(at.getY() - other.getY()) > 1) continue;
-                double need = (a.getWidth() + b.getWidth()) / 2 + SPACING;
-                double dx = other.getX() - at.getX(), dz = other.getZ() - at.getZ(), distance = Math.sqrt(dx * dx + dz * dz);
+                if (world[i] != world[j] || Math.abs(y[i] - y[j]) > 1) continue;
+                double need = (width[i] + width[j]) / 2 + SPACING;
+                double dx = x[j] - x[i], dz = z[j] - z[i], distance = Math.sqrt(dx * dx + dz * dz);
                 if (distance >= need) continue;
                 // Exactly in each other: any direction
                 if (distance < 0.01) {

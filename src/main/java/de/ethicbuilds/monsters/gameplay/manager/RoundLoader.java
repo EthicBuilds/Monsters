@@ -87,6 +87,7 @@ public class RoundLoader {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(STATUS_URL))
                 .header("Content-Type", "application/json")
+                .header(Main.SECRET_HEADER, plugin.gameManagerSecret())
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         client.sendAsync(request, HttpResponse.BodyHandlers.discarding());

@@ -39,7 +39,7 @@ import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -96,7 +96,7 @@ public class GameManager {
                 }
                 if (Bukkit.getOnlinePlayers().isEmpty()) {
                     if (System.currentTimeMillis() - lastPlayerOnlineTime >= 30_000) {
-                        requestStop();
+                        requestStop().join();
                         Bukkit.shutdown();
                     }
                 } else {
@@ -262,22 +262,20 @@ public class GameManager {
         }.runTaskTimer(plugin, 0L, 20L);
     }
 
-    /** Tells the GameManager that this server stops; the round end goes on also when it does not answer */
-    public void requestStop() {
+    /** Tells the GameManager that this server stops; the round end goes on also when it does not answer. Join before a shutdown */
+    public CompletableFuture<Void> requestStop() {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(STOP_URL))
                 .timeout(Duration.ofSeconds(5))
                 .header("Content-Type", "application/json")
+                .header(Main.SECRET_HEADER, plugin.gameManagerSecret())
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(new StopServerDto(plugin.getConfig().getString("server-name")))))
                 .build();
-        try {
-            HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-            plugin.getLogger().info("Stopp an den GameManager gemeldet: " + response.statusCode());
-        } catch (IOException e) {
-            plugin.getLogger().warning("GameManager nicht erreichbar: " + e.getMessage());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        return HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).handle((response, error) -> {
+            if (error != null) plugin.getLogger().warning("GameManager nicht erreichbar: " + error.getMessage());
+            else plugin.getLogger().info("Stopp an den GameManager gemeldet: " + response.statusCode());
+            return null;
+        });
     }
 
     public void loadGameConfig() {
