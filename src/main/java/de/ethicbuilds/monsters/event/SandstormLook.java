@@ -2,7 +2,8 @@ package de.ethicbuilds.monsters.event;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -38,6 +39,8 @@ final class SandstormLook {
     private static final int CLOUD_CYCLE = 40, BAND_CYCLE = 30;
     private static final double[] BAND_HEIGHTS = {0.6, 1.4, 2.2};
     private static final Key OVERLAY = Key.key("monsters", "overlay");
+    // Marker color: the text shader of the Monsters pack stretches the glyph over the whole screen
+    private static final TextColor FULLSCREEN = TextColor.color(251, 249, 247);
     private static final Title.Times FRAME = Title.Times.times(Duration.ZERO, Duration.ofMillis(600), Duration.ZERO);
 
     private final Location center;
@@ -199,7 +202,7 @@ final class SandstormLook {
     }
 
     private static Component frame(char glyph) {
-        return Component.text(glyph).font(OVERLAY).color(NamedTextColor.WHITE);
+        return Component.text(glyph).font(OVERLAY).color(FULLSCREEN).shadowColor(ShadowColor.none());
     }
 
     private void sounds(int ticks, Collection<? extends Player> players) {
